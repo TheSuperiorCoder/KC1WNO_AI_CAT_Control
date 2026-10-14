@@ -3,3 +3,6 @@ __pycache__/
 build/
 dist/
 .DS_STORE
+testing/
+pytest.ini
+.pytest_cache/
