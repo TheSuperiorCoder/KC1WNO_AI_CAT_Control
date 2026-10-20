@@ -9,3 +9,8 @@ def parse_frequency(text):
             return int(input)
     except ValueError:
         raise ValueError
+
+def parse_power(freq):
+    if freq >= 0 and freq <= 1:
+        return freq
+    raise ValueError(f"{freq} not in valid range 0.0-1.0.")

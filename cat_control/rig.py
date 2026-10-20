@@ -28,6 +28,15 @@ class Rig:
 
     def set_mode(self, mode, passband=0):
         self._command(f"M {mode} {passband}")[0:1]
+
+    def get_power(self):
+        return self._command("l RFPOWER")[0]
+
+    def set_power_pct(self, pct):
+        self._command(f"L RFPOWER {pct}")
+    
+    def set_power_mW(self, mW):
+        self._command(f"\\mW2power {mW} {self.get_power()} {self.get_mode()}")
         
     def close(self):
         self.sock.close()
