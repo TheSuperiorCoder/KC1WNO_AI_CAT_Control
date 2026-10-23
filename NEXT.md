@@ -1,7 +1,3 @@
-## Basic control panel
-- [ ] Power: show and set power in watts (RFPOWER is 0.0–1.0; you convert)
-- [ ] Move the window code into a MainWindow class (self.rig, self.label…, no globals)
-
 ## Rules engine (start of the "verifier")
 - [ ] band_plan.json: US amateur bands with edges, by license class
 - [ ] check_frequency(freq_hz, license_class) → allowed? + reason

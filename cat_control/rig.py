@@ -1,4 +1,5 @@
 import socket
+from rig_utils import *
 
 class RigException(Exception):
     """Raises an exception"""
@@ -33,7 +34,7 @@ class Rig:
         return self._command("l RFPOWER")[0]
 
     def set_power_pct(self, pct):
-        self._command(f"L RFPOWER {pct}")
+        self._command(f"L RFPOWER {parse_power(pct)}")
     
     def set_power_mW(self, mW):
         self._command(f"\\mW2power {mW} {self.get_power()} {self.get_mode()}")

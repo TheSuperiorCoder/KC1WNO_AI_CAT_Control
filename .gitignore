@@ -5,3 +5,5 @@ dist/
 .DS_STORE
 testing/
 .pytest_cache/
+.vscode/*
+.github/*
