@@ -1,15 +1,20 @@
 import sys
 from PySide6.QtWidgets import QApplication, QWidget, QLabel, QVBoxLayout, QLineEdit, QPushButton, QComboBox, QSpinBox
 from PySide6.QtCore import QTimer
-from rig import Rig, RigException
-from rig_utils import *
+from cat_control.rig import Rig, RigException
+from cat_control.rig_utils import *
+from cat_control.rules import check_if_legal, RuleViolation
+from cat_control.resources.op_enums import LicenseClass
+from cat_control.station import Station
 
 
 class MainWindow(QWidget):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("KC1WNO CAT Control")
-        self.rig = None                    
+        self.rig = None                   
+
+        self.station = Station(self.rig, LicenseClass.TECHNICIAN) # Read from a config file later
 
         self._build_ui()
         self._connect_signals()
@@ -65,41 +70,57 @@ class MainWindow(QWidget):
         try:
             if self.rig is None:
                 self.rig = Rig()
+                self.station.set_rig(self.rig)
+                self.status_label.setText("")
             mode, passband = self.rig.get_mode()
             formatted_freq = f"{int(self.rig.get_freq()):,}".replace(",", ".")
             self.freq_label.setText(str(formatted_freq) + " MHz")
             self.mode_label.setText(f"Mode: {mode}, Passband: {passband}")
-            self.power_label.setText(f"Power: {self.rig.get_power()}")
-        except (OSError, RigException, ValueError):
+            self.power_label.setText(f"Power: {self.station.current_power_w():.0f} W")
+        except (OSError):
             if self.rig is not None:
                 try:
                     self.rig.close()
                 except OSError:
                     pass
-            self.rig = None                 
+            self.rig = None
+            self.station.set_rig(None)                 
             self.status_label.setText("Radio disconnected!")
+        except (RigException, ValueError) as e:
+            self.status_label.setText(f"Error: {e}")
 
     def setFrequency(self):
-        if self.rig == None:
-            self.status_label.setText("Radio disconnected!")
         try:
             input = parse_frequency(self.freq_edit.text().strip())
-            self.rig.set_freq(int(input))
+            self.station.tune(int(input))
+            self.status_label.setText("")
         except ValueError:
             self.status_label.setText("Please enter a valid frequency.")
+        except RuleViolation as e:
+            self.status_label.setText(f"Operation not permitted: {e}")
+        except ConnectionError:
+            self.status_label.setText("Radio disconnected!")
+        except (RigException, OSError):
+            self.status_label.setText(f"Could not set frequency {input}.")
 
-    def setMode(self, mode):
-        if self.rig == None:
-            self.status_label.setText("Radio disconnected!")               
+    def setMode(self, mode):           
         try:
-            self.rig.set_mode(mode)
+            self.station.set_mode(mode)
+            self.status_label.setText("")
+        except RuleViolation as e:
+            self.status_label.setText(f"Operation not permitted: {e}")
+        except ConnectionError:
+            self.status_label.setText("Radio disconnected!")
         except (RigException, OSError):
             self.status_label.setText(f"Could not set mode {mode}")
     def setPower(self, pct):
-        if self.rig == None:
-            self.status_label.setText("Radio disconnected!")
         try:
-            self.rig.set_power_pct(parse_power(pct/100.))
+            self.station.set_power_pct(parse_power(pct/100.))
+            self.status_label.setText("")
+        except RuleViolation as e:
+            self.status_label.setText(f"Operation not permitted: {e}")
+        except ConnectionError:
+            self.status_label.setText("Radio disconnected!")
         except (RigException, OSError):
             self.status_label.setText(f"Could not set power {pct}")
 

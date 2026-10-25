@@ -53,4 +53,4 @@ def check_if_legal(freq, mode, op_class, power=None, antenna_gain_dbd=0.0):
     
 
 if __name__ == "__main__":
-    check_if_legal(14074000, "CW", LicenseClass("Technician"), 100)
+    check_if_legal(14074000, "CW", LicenseClass("General"), 100)
