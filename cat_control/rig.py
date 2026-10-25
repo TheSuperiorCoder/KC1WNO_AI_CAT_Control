@@ -20,13 +20,14 @@ class Rig:
 
 
     def get_freq(self):
-        return self._command("f")[0]
+        return int(self._command("f")[0])
 
     def set_freq(self, hz):
         self._command(f"F {hz}")[0]
 
     def get_mode(self):
-        return self._command("m", 2)
+        mode, passband = self._command("m", 2)
+        return mode, int(passband)
 
     def set_mode(self, mode, passband=0):
         self._command(f"M {mode} {passband}")[0:1]

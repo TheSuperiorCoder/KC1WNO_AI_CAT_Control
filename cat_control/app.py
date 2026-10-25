@@ -6,15 +6,19 @@ from cat_control.rig_utils import *
 from cat_control.rules import check_if_legal, RuleViolation
 from cat_control.resources.op_enums import LicenseClass
 from cat_control.station import Station
+from cat_control.config import load_config
 
 
 class MainWindow(QWidget):
     def __init__(self):
         super().__init__()
+        
+        self.config = load_config()
+
         self.setWindowTitle("KC1WNO CAT Control")
         self.rig = None                   
 
-        self.station = Station(self.rig, LicenseClass.TECHNICIAN) # Read from a config file later
+        self.station = Station(self.rig, self.config['license_class'], self.config['max_power_w']) 
 
         self._build_ui()
         self._connect_signals()
@@ -25,6 +29,7 @@ class MainWindow(QWidget):
         self.updateDisplay()
     def _build_ui(self):
         """Create widgets and layouts."""
+        self.welcome_label = QLabel(f"Welcome, {self.config['callsign']}! You are currently a {self.config['license_class']} class licensee.")
         self.freq_label = QLabel("—")
         self.mode_label = QLabel("")
         self.power_label = QLabel("")
@@ -47,6 +52,7 @@ class MainWindow(QWidget):
 
         layout = QVBoxLayout(self)
 
+        layout.addWidget(self.welcome_label)
         layout.addWidget(self.freq_label)
         layout.addWidget(self.mode_label)
         layout.addWidget(self.power_label)
@@ -69,7 +75,8 @@ class MainWindow(QWidget):
     def updateDisplay(self):
         try:
             if self.rig is None:
-                self.rig = Rig()
+                r = self.config['rigctld']
+                self.rig = Rig(r['host'], r['port'], r['timeout'])
                 self.station.set_rig(self.rig)
                 self.status_label.setText("")
             mode, passband = self.rig.get_mode()
@@ -103,19 +110,29 @@ class MainWindow(QWidget):
         except (RigException, OSError):
             self.status_label.setText(f"Could not set frequency {input}.")
 
+    def revert_mode_box(self):
+        if self.rig is not None:
+            try:
+                mode, _ = self.rig.get_mode()
+                self.mode_box.setCurrentText(mode)
+            except (RigException, OSError):
+                pass
+
     def setMode(self, mode):           
         try:
             self.station.set_mode(mode)
             self.status_label.setText("")
         except RuleViolation as e:
             self.status_label.setText(f"Operation not permitted: {e}")
+            self.revert_mode_box()
         except ConnectionError:
             self.status_label.setText("Radio disconnected!")
         except (RigException, OSError):
             self.status_label.setText(f"Could not set mode {mode}")
+            self.revert_mode_box()
     def setPower(self, pct):
         try:
-            self.station.set_power_pct(parse_power(pct/100.))
+            self.station.set_power_pct((pct))
             self.status_label.setText("")
         except RuleViolation as e:
             self.status_label.setText(f"Operation not permitted: {e}")
