@@ -1,0 +1,24 @@
+{
+    "_readme": "Copy this file to config.json and edit it.",
+    "config_version": 1,
+
+    "callsign": "W1AW",
+    "license_class": "Technician",
+    "grid_square": "AA00aa",
+
+    "max_power_w": 100,
+    "antenna_gain_dbd": 0,
+
+    "rigctld": {
+        "host": "localhost",
+        "port": 4532,
+        "timeout": 2.0
+    },
+
+    "radio": {
+        "_note": "hamlib_model 1 = Hamlib dummy radio. Find yours with rigctl -l",
+        "hamlib_model": 1,
+        "serial_port": "",
+        "baud": 115200
+    }
+}

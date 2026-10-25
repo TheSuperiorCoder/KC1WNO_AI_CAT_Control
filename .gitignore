@@ -7,3 +7,4 @@ testing/
 .pytest_cache/
 .vscode/*
 .github/*
+config.json
