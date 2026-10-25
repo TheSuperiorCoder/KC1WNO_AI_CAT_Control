@@ -1,5 +1,6 @@
 import socket
-from rig_utils import *
+from cat_control.rig_utils import *
+from cat_control.rules import RuleViolation, check_if_legal
 
 class RigException(Exception):
     """Raises an exception"""
@@ -31,8 +32,7 @@ class Rig:
         self._command(f"M {mode} {passband}")[0:1]
 
     def get_power(self):
-        return self._command("l RFPOWER")[0]
-
+        return float(self._command("l RFPOWER")[0])
     def set_power_pct(self, pct):
         self._command(f"L RFPOWER {parse_power(pct)}")
     
