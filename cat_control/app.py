@@ -1,5 +1,5 @@
 import sys
-from PySide6.QtWidgets import QApplication, QWidget, QLabel, QVBoxLayout, QLineEdit, QPushButton, QComboBox, QSpinBox
+from PySide6.QtWidgets import QApplication, QWidget, QLabel, QVBoxLayout, QLineEdit, QPushButton, QComboBox, QSpinBox, QMessageBox
 from PySide6.QtCore import QTimer
 from cat_control.rig import Rig, RigException
 from cat_control.rig_utils import *
@@ -7,13 +7,14 @@ from cat_control.rules import check_if_legal, RuleViolation
 from cat_control.resources.op_enums import LicenseClass
 from cat_control.station import Station
 from cat_control.config import load_config
+from cat_control.rigctld_manager import RigctldManager, RigctldError
 
 
 class MainWindow(QWidget):
-    def __init__(self):
+    def __init__(self, config):
         super().__init__()
         
-        self.config = load_config()
+        self.config = config
 
         self.setWindowTitle("KC1WNO CAT Control")
         self.rig = None                   
@@ -143,6 +144,15 @@ class MainWindow(QWidget):
 
 if __name__ == "__main__":
     app = QApplication(sys.argv)
-    window = MainWindow()
+    config = load_config()
+
+    rigctld = RigctldManager(config)
+    try:
+        rigctld.start()
+    except RigctldError as e:
+        QMessageBox.warning(None, "rigctld", str(e))
+    app.aboutToQuit.connect(rigctld.stop)
+    
+    window = MainWindow(config)
     window.show()
     sys.exit(app.exec())
