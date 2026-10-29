@@ -6,7 +6,13 @@ def parse_frequency(text):
         elif input.count(".") == 1:
             return int(input.replace(".", "") + "000")
         else:
-            return int(input)
+            n = int(text)
+            if n < 1000:              
+                return n * 1000000
+            elif n < 1000000:       
+                return n * 1000
+            else:                      
+                return n
     except ValueError:
         raise ValueError
 
