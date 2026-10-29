@@ -20,5 +20,6 @@
         "hamlib_model": 1,
         "serial_port": "",
         "baud": 115200
-    }
+    },
+    "model": "qwen3.5:4b"
 }
