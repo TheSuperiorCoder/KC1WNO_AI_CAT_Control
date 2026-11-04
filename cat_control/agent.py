@@ -58,7 +58,7 @@ class Agent:
                 raise AgentException("Unsupported model detected. Please use ollama list to list all valid models.")
         self.station = station
         self.model = model
-        self.rig = self.station.rig
+        
         self.client = ollama.Client(timeout=60) 
         self.messages = [
             {"role": "system", "content": "You are a helpful assistant for a newly-licensed amateur radio operator. You control an amateur radio through tools. Always use the tools to read or change the radio; never guess its state. If a tool reports that an action is not allowed, explain the reason to the operator in plain language and suggest a legal alternative. Do not retry a refused action with different values unless the operator asks."}
@@ -84,7 +84,7 @@ class Agent:
             for call in response.message.tool_calls:
                 name = call.function.name
                 args = call.function.arguments or {}
-                #print(f"Tool requested: [{name} ({args})]")
+                print(f"Tool requested: [{name} ({args})]")
 
                 if name not in self.tools:
                     result = {"ok": False, "reason": "Unknown tool called"}
@@ -114,8 +114,8 @@ class Agent:
     
     def get_radio_state(self):
        return {
-           "mode": self.rig.get_mode(), 
-           "frequency": self.rig.get_freq() / 1000000, 
+           "mode": self.station.rig.get_mode(), 
+           "frequency": self.station.rig.get_freq() / 1000000, 
            "power_w": round(self.station.current_power_w()),
            "license_class": self.station.license_class
         }
@@ -126,12 +126,16 @@ class Agent:
         except ValueError:
             return {"ok": False, "reason": f"Invalid frequency received, got {freq_mhz}!"}
         self.station.tune(freq)
-        return {"frequency": self.rig.get_freq() / 1000000}
+        return {"frequency": self.station.rig.get_freq() / 1000000}
 
     def set_mode(self, mode):
         self.station.set_mode(mode)
-        return {"mode": self.rig.get_mode()}
+        return {"mode": self.station.rig.get_mode()}
     def set_power(self, powerw):
+        try:
+            powerw = int(powerw)
+        except ValueError:
+            return {"ok": False, "reason": f"Proposed power {powerw} is not a number."}
         if powerw > self.station.max_power_w:
             return {"ok": False, "reason": f"Proposed power exceeds rigs maximum power of {self.station.max_power_w}W."}
         self.station.set_power_pct((powerw / self.station.max_power_w) * 100)
