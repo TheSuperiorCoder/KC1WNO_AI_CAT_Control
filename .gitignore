@@ -8,3 +8,4 @@ testing/
 .vscode/*
 .github/*
 config.json
+dmg_staging/

@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 from cat_control.resources.op_enums import LicenseClass
+import numpy as np
 
 DATA_FILE = Path(__file__).parent.parent / "band_plans" / "privelleges.json"
 
@@ -25,16 +26,22 @@ def check_if_legal(freq, mode, op_class, power=None, antenna_gain_dbd=0.0):
         raise ValueError(f"Unknown mode {mode}")
 
     allowed_segments = [seg for seg in segments if seg["start_hz"] <= freq <= seg["end_hz"]]
-    if not allowed_segments:
-        raise RuleViolation(f"{freq} MHz is not an amateur frequency")
-    
     allowed_segments_for_class = [seg for seg in allowed_segments if op_class in seg["classes"]]
-    if not allowed_segments_for_class:
-        raise RuleViolation(f"Frequency {freq} MHz exceeds current operator permissions for the {op_class} class")
-
     allowed_modes = [seg for seg in allowed_segments_for_class if category in seg["modes"]]
+    
+    if not allowed_segments:
+        nearest_seg = min(segments, key=lambda seg: min(abs(seg["start_hz"] - freq), abs(seg["end_hz"] - freq)))
+        nearest_freq = min(max(freq, nearest_seg["start_hz"]), nearest_seg["end_hz"])
+        raise RuleViolation(f"{freq} Hz is not an amateur frequency. The nearest amateur frequency is {nearest_freq/1000000:.3f} MHz")
+    
+    
+    if not allowed_segments_for_class:
+        nearest_freq = min((edge for seg in segments if op_class in seg["classes"] and category in seg["modes"] for edge in (seg["start_hz"], seg["end_hz"])), key=lambda edge: abs(edge - freq))
+        raise RuleViolation(f"Frequency {freq} Hz exceeds current operator permissions for the {op_class} class. Nearest permitted frequency is {nearest_freq/1000000:.3f} MHz")
+
     if not allowed_modes:
-        raise RuleViolation(f"{mode} operation not permitted on this frequency")
+        all_modes = {mode for seg in allowed_segments_for_class for mode in seg["modes"]}
+        raise RuleViolation(f"{mode} operation not permitted on this frequency. Allowed modes are {all_modes}")
 
     if power is not None:
         erp = power * (10 ** (antenna_gain_dbd / 10))
@@ -45,7 +52,7 @@ def check_if_legal(freq, mode, op_class, power=None, antenna_gain_dbd=0.0):
             and (seg.get("max_erp_w") is None or erp <= seg["max_erp_w"])
         ]
         if not allowed_power_segments:
-            raise RuleViolation(f"{power}W exceeds maximum power permitted on this frequency")
+            raise RuleViolation(f"{power}W exceeds maximum power permitted on this frequency!")
 
     return True
      
