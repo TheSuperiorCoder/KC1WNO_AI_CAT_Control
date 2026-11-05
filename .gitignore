@@ -6,6 +6,5 @@ dist/
 testing/
 .pytest_cache/
 .vscode/*
-.github/*
 config.json
 dmg_staging/
