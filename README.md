@@ -4,8 +4,9 @@ A desktop app that helps newly licensed US amateur radio operators control their
 
 If a change isn't allowed, the app refuses it and explains why:
 
->Tune to 14.250.000 MHz
-Frequency 14250000 Hz exceeds current operator permissions for the Technician class. Nearest permitted frequency is 28.300 MHz
+>You: Tune to 14.250.000 MHz
+
+>Agent: Frequency 14250000 Hz exceeds current operator permissions for the Technician class. Nearest permitted frequency is 28.300 MHz
 
 The AI model runs on your own computer through [Ollama](https://ollama.com), and the app talks to the radio through [Hamlib](https://hamlib.github.io)'s `rigctld`. The assistant doesn't support a cloud service or API key at this time.
 
