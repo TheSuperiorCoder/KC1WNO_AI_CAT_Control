@@ -75,7 +75,7 @@ class Agent:
         self.messages.append({"role": "user", "content": query})
 
         for _ in range(self.MAX_TOOL_CALLS):
-            response = self.client.chat(model=self.model, messages=self.messages, tools = self.tool_schemas)
+            response = self.client.chat(model=self.model, messages=self.messages, tools = self.tool_schemas, options={"num_ctx": 2048})
             self.messages.append(response.message)
 
             if not response.message.tool_calls:

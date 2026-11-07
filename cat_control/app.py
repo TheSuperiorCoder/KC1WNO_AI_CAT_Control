@@ -158,6 +158,7 @@ class MainWindow(QWidget):
         except (RigException, OSError):
             self.status_label.setText(f"Could not set mode {mode}")
             self.revert_mode_box()
+    
     def setPower(self, pct):
         try:
             self.station.set_power_pct((pct))
@@ -168,14 +169,30 @@ class MainWindow(QWidget):
             self.status_label.setText("Radio disconnected!")
         except (RigException, OSError):
             self.status_label.setText(f"Could not set power {pct}")
+    
     def sendToAgent(self):
         query = self.chat_input.text().strip()
         if not query or self.agent is None:
             return
         self.chat_log.append(f"You: {query}\n")
         self.chat_input.clear()
-        self.chat_input.setEnabled(False)         
-
+        self.chat_input.setEnabled(False)  
+        
+        try:
+            reply = self.station.try_quick_command(query)
+        except RuleViolation as e:
+            self.chat_log.append(f"⚡ Not allowed: {e}\n")
+            self.chat_input.setEnabled(True)
+            return
+        except (ValueError, ConnectionError) as e:
+            self.chat_log.append(f"⚡ Error: {e}\n")
+            self.chat_input.setEnabled(True)
+            return
+        if reply is not None:
+            self.chat_log.append(f"⚡ {reply}\n")
+            self.chat_input.setEnabled(True)
+            return
+        
         self.agent_thread = QThread()
         self.agent_worker = AgentWorker(self.agent, query)
         self.agent_worker.moveToThread(self.agent_thread)

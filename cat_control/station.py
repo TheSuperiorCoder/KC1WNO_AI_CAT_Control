@@ -1,7 +1,16 @@
 from cat_control.rules import check_if_legal
 from cat_control.rig import *
+import re
 
 class Station:
+    FREQ = r"(\d+(?:[.,]\d+)*)"          
+    
+    PATTERNS = [
+        (re.compile(rf"^(?:tune|go|qsy)?\s*(?:to)?\s*{FREQ}\s*(?:mhz|khz|hz)?$", re.I), "tune"),
+        (re.compile(r"^(usb|lsb|cw|fm|am|pktusb)$", re.I), "mode"),
+        (re.compile(r"^(\d{1,3})\s*(?:w|watts?)$", re.I), "power"),
+    ]
+    
     def __init__(self, rig, license_class, max_power_w=100):
         self.rig = rig
         self.license_class = license_class
@@ -23,7 +32,21 @@ class Station:
         mode, _ = rig.get_mode()
         check_if_legal(freq_hz, mode, self.license_class, self.current_power_w())
         rig.set_freq(freq_hz)
-
+    
+    def try_quick_command(self, text):
+        for pattern, action in self.PATTERNS:
+            m = pattern.match(text.strip())
+            if not m:
+                continue
+            if action == "tune":
+                hz = parse_frequency(m.group(1))
+                self.tune(hz)
+                return f"Tuned to {hz / 1e6:.3f} MHz."
+            if action == "mode":
+                self.set_mode(m.group(1).upper())
+                return f"Mode set to {m.group(1).upper()}."
+        return None
+    
     def set_mode(self, mode, passband=0):
         rig = self._require_rig()
         freq = rig.get_freq()

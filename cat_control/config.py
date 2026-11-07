@@ -18,6 +18,7 @@ def load_config(path=None):
         path = config_path()
     if not path.exists():
         shutil.copy(EXAMPLE_FILE, path)
+    print(path)
 
     with open(path) as f:
         config = json.load(f)
@@ -27,3 +28,6 @@ def load_config(path=None):
             raise KeyError(f"config.json is missing '{key}'. See config.example.json.")
     config["license_class"] = LicenseClass(config["license_class"])
     return config
+
+# if __name__ == "__main__":
+    #load_config()
