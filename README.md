@@ -120,7 +120,7 @@ AI assistant (through Ollama) ┘       │
 
 Manual controls, quick commands, and the assistant all change the radio through `Station`, which runs the rules engine first before executing a command. The AI model never decides what's legal. If it requests something that isn't allowed, the rules engine refuses it, and the assistant explains the reason to the operator.
 
-The rules come from [band_plans/privelleges.json](band_plans/privelleges.json), which is based on FCC Part 91 regulations, namely 47 CFR 97.301, 97.303(h), 97.305, 97.307(f), and 97.313, current as of 2026-10-19. It covers the contiguous United States (ITU Region 2). More regions will be added in future releases.
+The rules come from [band_plans/privelleges.json](band_plans/privelleges.json), which is based on FCC Part 97 regulations, namely 47 CFR 97.301, 97.303(h), 97.305, 97.307(f), and 97.313, current as of 2026-10-19. It covers the contiguous United States (ITU Region 2). More regions will be added in future releases.
 
 ## Project layout
 
