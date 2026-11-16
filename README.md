@@ -157,6 +157,10 @@ The `testing/` folder is currently listed in `.gitignore`, so a fresh clone does
 To build the macOS app locally:
 
 ```bash
+source build_macos.sh --version <version> --skip-tests
+```
+Alternatively, you can do it manually using pyinstaller and hdutil:
+```bash
 pyinstaller --windowed --name "KC1WNO CAT Control" --osx-bundle-identifier com.kc1wno.catcontrol --add-data "band_plans:band_plans" --add-data "config.example.json:." main.py
 ```
 

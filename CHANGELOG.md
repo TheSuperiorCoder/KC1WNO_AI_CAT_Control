@@ -4,7 +4,16 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.1.0] - 2026-11-06
+## [0.1.0-alpha.2] - 2026-11-16
+
+Added minor features.
+
+### Added
+
+- AI Agent can now search the band plan to make recommendations. It can be done both for the operator's current class (from the config file), and any hypothetical class too.
+- Updated documentation.
+
+## [0.1.0-alpha.1] - 2026-11-06
 
 First release.
 
@@ -29,4 +38,4 @@ First release.
 - `grid_square`, `antenna_gain_dbd`, and `config_version` appear in the example config but aren't used.
 - Hamlib and Ollama aren't bundled with the packaged app and must be installed separately.
 
-[0.1.0]: https://github.com/TheSuperiorCoder/KC1WNO_AI_CAT_Control/releases/tag/v0.1.0
+[0.1.0]: https://github.com/TheSuperiorCoder/KC1WNO_AI_CAT_Control/releases/tag/v0.1.0-alpha.1
