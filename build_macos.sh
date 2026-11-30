@@ -90,7 +90,7 @@ PYEOF
     echo "==> Set $INIT_FILE to version $VERSION"
 fi
 
-DMG_NAME="KC1WNO-CAT-Control-$VERSION.dmg"
+DMG_NAME="builds/KC1WNO-CAT-Control-$VERSION.dmg"
 
 echo "==> Building $APP_NAME $VERSION"
 

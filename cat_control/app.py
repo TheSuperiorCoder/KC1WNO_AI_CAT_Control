@@ -51,48 +51,42 @@ class MainWindow(QWidget):
         self.freq_label = QLabel("—")
         self.mode_label = QLabel("")
         self.power_label = QLabel("")
-
         self.status_label = QLabel()
         self.freq_enter_label = QLabel("Enter a frequency:")
-
         self.pow_enter_label = QLabel("Enter a power:")
-
         self.freq_edit = QLineEdit()
-
         self.pow_edit = QSpinBox()
+        self.mode_box = QComboBox()
+        #self.ptt_btn = QTapAndHoldGesture()
+        self.chat_log = QTextEdit()
+        self.chat_input = QLineEdit()
+
+        self.elements = [
+            self.welcome_label,
+            self.freq_label,
+            self.mode_label,
+            self.power_label,
+            self.status_label,
+            self.freq_enter_label,
+            self.pow_enter_label,
+            self.freq_edit,
+            self.pow_edit,
+            self.mode_box,
+            #self.ptt_btn,
+            self.chat_log,
+            self.chat_input,
+        ]
+
         self.pow_edit.setRange(0, 100)   
         self.pow_edit.setSuffix(" %")
         self.pow_edit.setKeyboardTracking(False)
-        
-        self.mode_box = QComboBox()
-
-        self.chat_log = QTextEdit()          
-        self.chat_log.setReadOnly(True)
-        self.chat_input = QLineEdit()
-        self.chat_input.setPlaceholderText("Ask the assistant, e.g. 'Go to 14.260'")
-
         self.mode_box.addItems(["USB", "LSB", "CW", "FM", "AM", "PKTUSB"])
-        
+        self.chat_input.setPlaceholderText("Ask the assistant, e.g. 'Go to 14.260'")
+        self.chat_log.setReadOnly(True)
 
         layout = QVBoxLayout(self)
-
-        layout.addWidget(self.welcome_label)
-        layout.addWidget(self.freq_label)
-        layout.addWidget(self.mode_label)
-        layout.addWidget(self.power_label)
-        
-        layout.addWidget(self.freq_enter_label)
-        layout.addWidget(self.freq_edit)
-        
-        layout.addWidget(self.mode_box)
-        
-        layout.addWidget(self.pow_enter_label)
-        layout.addWidget(self.pow_edit)
-
-        layout.addWidget(self.chat_input)
-        layout.addWidget(self.chat_log)
-        
-        layout.addWidget(self.status_label)
+        for element in self.elements:
+            layout.addWidget(element)
 
     def _connect_signals(self):
         self.freq_edit.returnPressed.connect(self.setFrequency)
@@ -169,6 +163,13 @@ class MainWindow(QWidget):
             self.status_label.setText("Radio disconnected!")
         except (RigException, OSError):
             self.status_label.setText(f"Could not set power {pct}")
+    def set_ptt(self): 
+        try:
+            self.station.set_ptt(True)
+        except RuleViolation as e:
+            self.status_label.setText(f"Cannot ptt: {e}")
+    def remove_ptt(self):
+        self.statoin.set_ptt(False)
     
     def sendToAgent(self):
         query = self.chat_input.text().strip()

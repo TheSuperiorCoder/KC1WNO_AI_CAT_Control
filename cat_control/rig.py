@@ -3,7 +3,9 @@ from cat_control.rig_utils import *
 from cat_control.rules import RuleViolation, check_if_legal
 
 class RigException(Exception):
-    """Raises an exception"""
+    def __init__(self, message):
+        super().__init__(message)
+        self.message = message
 
 class Rig:
     def __init__(self, host="localhost", port=4532, timeout=2.0):
@@ -39,6 +41,12 @@ class Rig:
     
     def set_power_mW(self, mW):
         self._command(f"\\mW2power {mW} {self.get_power()} {self.get_mode()}")
+
+    def get_ptt(self):
+        return int(self._command("t").split(" ")[-1])
+
+    def set_ptt(self, status):
+        self._command(f"T {status}")
         
     def close(self):
         self.sock.close()

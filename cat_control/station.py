@@ -1,4 +1,4 @@
-from cat_control.rules import check_if_legal
+from cat_control.rules import check_if_legal, RuleViolation
 from cat_control.rig import *
 import re
 
@@ -26,6 +26,9 @@ class Station:
 
     def current_power_w(self):
         return self._require_rig().get_power() * self.max_power_w
+
+    def is_transmitting(self):
+        return (self._require_rig().get_ptt() == 1)
 
     def tune(self, freq_hz):
         rig = self._require_rig()
@@ -62,3 +65,14 @@ class Station:
         watts = pct / 100 * self.max_power_w
         check_if_legal(freq, mode, self.license_class, watts)
         rig.set_power_pct(pct / 100)
+
+    def set_ptt(self, status):
+        rig = self._require_rig()
+        if not isinstance(status, bool):
+            raise TypeError(f"{status} is not a boolean value!")
+        try:
+            check_if_legal(rig.get_frequency(), rig.get_mode(), self.license_class, self.current_power_w())
+        except RuleViolation as e:
+            raise RuleViolation(f"Proposed transmission is illegal: {e}")
+        rig.set_ptt(status)
+
