@@ -1,4 +1,5 @@
 import sys
+import argparse
 from PySide6.QtWidgets import QApplication, QWidget, QLabel, QVBoxLayout, QLineEdit, QPushButton, QComboBox, QSpinBox, QMessageBox, QTextEdit
 from PySide6.QtCore import QTimer, QThread
 from cat_control.rig import Rig, RigException
@@ -6,7 +7,7 @@ from cat_control.rig_utils import *
 from cat_control.rules import check_if_legal, RuleViolation
 from cat_control.resources.op_enums import LicenseClass
 from cat_control.station import Station
-from cat_control.config import load_config
+from cat_control.config import load_config, LOCAL_CONFIG_FILE
 from cat_control.rigctld_manager import RigctldManager, RigctldError
 from cat_control.agent import Agent, AgentException
 from cat_control.agent_worker import AgentWorker
@@ -57,7 +58,7 @@ class MainWindow(QWidget):
         self.freq_edit = QLineEdit()
         self.pow_edit = QSpinBox()
         self.mode_box = QComboBox()
-        #self.ptt_btn = QTapAndHoldGesture()
+        self.ptt_btn = QPushButton("PTT")
         self.chat_log = QTextEdit()
         self.chat_input = QLineEdit()
 
@@ -72,7 +73,7 @@ class MainWindow(QWidget):
             self.freq_edit,
             self.pow_edit,
             self.mode_box,
-            #self.ptt_btn,
+            self.ptt_btn,
             self.chat_log,
             self.chat_input,
         ]
@@ -83,6 +84,8 @@ class MainWindow(QWidget):
         self.mode_box.addItems(["USB", "LSB", "CW", "FM", "AM", "PKTUSB"])
         self.chat_input.setPlaceholderText("Ask the assistant, e.g. 'Go to 14.260'")
         self.chat_log.setReadOnly(True)
+        self.ptt_btn.setAutoRepeat(False)
+        
 
         layout = QVBoxLayout(self)
         for element in self.elements:
@@ -93,6 +96,8 @@ class MainWindow(QWidget):
         self.mode_box.textActivated.connect(self.setMode)
         self.pow_edit.valueChanged.connect(self.setPower)
         self.chat_input.returnPressed.connect(self.sendToAgent)
+        self.ptt_btn.pressed.connect(self.set_ptt)
+        self.ptt_btn.released.connect(self.remove_ptt)
 
     def updateDisplay(self):
         try:
@@ -167,9 +172,11 @@ class MainWindow(QWidget):
         try:
             self.station.set_ptt(True)
         except RuleViolation as e:
+            self.status_label.setText(f"Illegal operation: {e}")
+        except Exception as e:
             self.status_label.setText(f"Cannot ptt: {e}")
     def remove_ptt(self):
-        self.statoin.set_ptt(False)
+        self.station.set_ptt(False)
     
     def sendToAgent(self):
         query = self.chat_input.text().strip()
@@ -218,8 +225,16 @@ class MainWindow(QWidget):
         self.chat_input.setEnabled(True)
 
 def main():
-    app = QApplication(sys.argv)
-    config = load_config()
+    parser = argparse.ArgumentParser(description="KC1WNO CAT Control")
+    parser.add_argument(
+        "--local-config",
+        action="store_true",
+        help=f"Read config from {LOCAL_CONFIG_FILE} instead of the app data folder",
+    )
+    args, qt_args = parser.parse_known_args()
+
+    app = QApplication([sys.argv[0]] + qt_args)
+    config = load_config(LOCAL_CONFIG_FILE if args.local_config else None)
 
     rigctld = RigctldManager(config)
     try:

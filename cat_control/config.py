@@ -6,6 +6,7 @@ import shutil
 from cat_control.resources.op_enums import LicenseClass
 
 EXAMPLE_FILE = Path(__file__).parent.parent / "config.example.json"
+LOCAL_CONFIG_FILE = Path(__file__).parent.parent / "config.json"
 
 
 def config_path():
