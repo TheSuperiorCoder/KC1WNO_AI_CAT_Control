@@ -43,7 +43,7 @@ class Rig:
         self._command(f"\\mW2power {mW} {self.get_power()} {self.get_mode()}")
 
     def get_ptt(self):
-        return int(self._command("t").split(" ")[-1])
+        return int(self._command("t")[0])
 
     def set_ptt(self, status):
         self._command(f"T {status}")

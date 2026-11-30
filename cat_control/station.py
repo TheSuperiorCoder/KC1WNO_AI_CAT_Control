@@ -70,9 +70,10 @@ class Station:
         rig = self._require_rig()
         if not isinstance(status, bool):
             raise TypeError(f"{status} is not a boolean value!")
-        try:
-            check_if_legal(rig.get_freq(), rig.get_mode()[0], self.license_class, self.current_power_w())
-        except RuleViolation as e:
-            raise RuleViolation(f"Proposed transmission is illegal: {e}")
-        rig.set_ptt(status)
+        if status:
+            try:
+                check_if_legal(rig.get_freq(), rig.get_mode()[0], self.license_class, self.current_power_w())
+            except RuleViolation as e:
+                raise RuleViolation(f"Proposed transmission is illegal: {e}")
+        rig.set_ptt(int(status))
 

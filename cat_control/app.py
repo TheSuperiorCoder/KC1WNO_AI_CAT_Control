@@ -1,7 +1,7 @@
 import sys
 import argparse
-from PySide6.QtWidgets import QApplication, QWidget, QLabel, QVBoxLayout, QLineEdit, QPushButton, QComboBox, QSpinBox, QMessageBox, QTextEdit
-from PySide6.QtCore import QTimer, QThread
+from PySide6.QtWidgets import QApplication, QWidget, QLabel, QVBoxLayout, QLineEdit, QPushButton, QComboBox, QSpinBox, QMessageBox, QTextEdit, QPlainTextEdit, QAbstractSpinBox
+from PySide6.QtCore import QTimer, QThread, QEvent, Qt
 from cat_control.rig import Rig, RigException
 from cat_control.rig_utils import *
 from cat_control.rules import check_if_legal, RuleViolation
@@ -20,7 +20,8 @@ class MainWindow(QWidget):
         self.config = config
 
         self.setWindowTitle("KC1WNO CAT Control")
-        self.rig = None                   
+        self.rig = None
+        self._space_ptt = False  # True while the space bar is holding PTT
 
         self._build_ui()
         self._connect_signals()
@@ -52,6 +53,7 @@ class MainWindow(QWidget):
         self.freq_label = QLabel("—")
         self.mode_label = QLabel("")
         self.power_label = QLabel("")
+        self.ptt_label = QLabel("")
         self.status_label = QLabel()
         self.freq_enter_label = QLabel("Enter a frequency:")
         self.pow_enter_label = QLabel("Enter a power:")
@@ -67,6 +69,7 @@ class MainWindow(QWidget):
             self.freq_label,
             self.mode_label,
             self.power_label,
+            self.ptt_label,
             self.status_label,
             self.freq_enter_label,
             self.pow_enter_label,
@@ -99,6 +102,36 @@ class MainWindow(QWidget):
         self.ptt_btn.pressed.connect(self.set_ptt)
         self.ptt_btn.released.connect(self.remove_ptt)
 
+        QApplication.instance().installEventFilter(self)
+
+    def _focus_is_text_entry(self):
+        w = QApplication.focusWidget()
+        if isinstance(w, (QTextEdit, QPlainTextEdit)):
+            return not w.isReadOnly()
+        return isinstance(w, (QLineEdit, QAbstractSpinBox))
+
+    def eventFilter(self, obj, event):
+        if (event.type() in (QEvent.KeyPress, QEvent.KeyRelease)
+                and event.key() == Qt.Key_Space
+                and self.isActiveWindow()
+                and not self._focus_is_text_entry()):
+            if not event.isAutoRepeat():
+                if event.type() == QEvent.KeyPress and not self._space_ptt:
+                    self._space_ptt = True
+                    self.set_ptt()
+                elif event.type() == QEvent.KeyRelease and self._space_ptt:
+                    self._space_ptt = False
+                    self.remove_ptt()
+            return True
+        return super().eventFilter(obj, event)
+
+    def changeEvent(self, event):
+        if (event.type() == QEvent.ActivationChange and not self.isActiveWindow()
+                and (self._space_ptt or self.ptt_btn.isDown())):
+            self._space_ptt = False
+            self.remove_ptt()
+        super().changeEvent(event)
+
     def updateDisplay(self):
         try:
             if self.rig is None:
@@ -111,6 +144,7 @@ class MainWindow(QWidget):
             self.freq_label.setText(str(formatted_freq) + " MHz")
             self.mode_label.setText(f"Mode: {mode}, Passband: {passband}")
             self.power_label.setText(f"Power: {self.station.current_power_w():.0f} W")
+            self.ptt_label.setText(f"PTT {'ENABLED' if bool(self.rig.get_ptt()) else 'disabled'}")
         except (OSError):
             if self.rig is not None:
                 try:
@@ -176,7 +210,10 @@ class MainWindow(QWidget):
         except Exception as e:
             self.status_label.setText(f"Cannot ptt: {e}")
     def remove_ptt(self):
-        self.station.set_ptt(False)
+        try:
+            self.station.set_ptt(False)
+        except Exception as e:
+            self.status_label.setText(f"Could not release PTT: {e}")
     
     def sendToAgent(self):
         query = self.chat_input.text().strip()
